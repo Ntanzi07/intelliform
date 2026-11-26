@@ -17,6 +17,16 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:intelliform}
+    password: ${RABBITMQ_PASSWORD:intelliform}
+    publisher-confirm-type: correlated # o broker confirma que recebeu cada mensagem (RNF02)
+    connection-timeout: 2s # com o broker fora, desiste rápido e deixa a solicitação para o reenvio
+    listener:
+      simple:
+        default-requeue-rejected: false # mensagem com erro vai para a DLQ em vez de repetir para sempre
 
 management:
   endpoints:
@@ -31,6 +41,8 @@ intelliform:
   admin:
     email: ${ADMIN_EMAIL:admin@intelliform.com}
     senha: ${ADMIN_PASSWORD:admin12345}
+  treinamento:
+    reenvio-intervalo-ms: 5000 # intervalo para reenviar solicitações que não chegaram à fila
   services:
     ml-url: ${ML_SERVICE_URL:http://localhost:8000}
     rag-url: ${RAG_SERVICE_URL:http://localhost:8001}

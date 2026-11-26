@@ -131,6 +131,23 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  # Consumidor da fila de treinamento (RF05/RNF02). Mesmo código do ml-service, outro processo:
+  # o treino pesado não disputa CPU com as classificações em tempo real (RNF01).
+  ml-worker:
+    build: ./ml-service
+    restart: on-failure
+    command: ["python", "-m", "app.training.worker"]
+    environment:
+      <<: *rabbit-env
+      TREINO_ETAPA_SEGUNDOS: ${TREINO_ETAPA_SEGUNDOS:-2}
+    volumes:
+      - ml-modelos-treinados:/app/models/treinados
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      core-service:
+        condition: service_started
+
   rag-service:
     build: ./rag-service
     restart: on-failure
@@ -167,3 +184,4 @@ volumes:
   postgres-data:
   rabbitmq-data:
   ollama-data:
+  ml-modelos-treinados:
