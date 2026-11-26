@@ -43,12 +43,19 @@ Exemplo com a Marisol. Troque o nome e as pastas pelos seus
    git checkout -b feature/marisol-rf02-rnf01
    ```
 
-4. Trazer o código da branch de preparo **só das suas pastas**
-   (isso copia os arquivos para a sua branch, sem trazer histórico):
+4. Trazer o código da branch de preparo (copia os arquivos para a sua branch,
+   sem trazer o histórico dela). A `prep/<nome>` é a `main` mais o seu trabalho:
 
    ```powershell
-   git fetch origin; git checkout origin/prep/marisol -- ml-service load-tests
+   git fetch origin; git checkout origin/prep/marisol -- .
    ```
+
+   ```powershell
+   git status
+   ```
+
+   O `git status` mostra os arquivos novos e alterados, que são os da sua parte.
+   O que cada um faz está no seu roteiro, `docs/apresentacao/<seu-nome>.md`.
 
 5. Rodar e conferir que tudo sobe:
 

@@ -1,13 +1,14 @@
 """ml-service: classificação de competência (RF02) e treinamento de modelos via fila (RF05/RNF02).
 
-Organização (clean architecture simplificada):
-    app/domain/        regras e entidades, sem FastAPI nem RabbitMQ
-    app/application/   casos de uso
-    app/adapters/      entrada (rotas FastAPI, consumidor RabbitMQ) e saída (repositório de modelos, publisher)
+Organização (clean architecture): cada funcionalidade fica em um pacote com
+domain (regras), ports (contratos), service (caso de uso) e adapters (FastAPI, scikit-learn, RabbitMQ).
 """
 from fastapi import FastAPI
 
-app = FastAPI(title="IntelliForm ML Service", version="0.1.0")
+from app.classification.api import router as classificacao_router
+
+app = FastAPI(title="IntelliForm ML Service", version="0.2.0")
+app.include_router(classificacao_router)
 
 
 @app.get("/health")

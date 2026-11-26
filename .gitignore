@@ -22,6 +22,7 @@ venv/
 .pytest_cache/
 *.egg-info/
 ml-service/models/*.joblib
+ml-service/models/*.json
 
 # Node / frontend
 node_modules/
