@@ -170,8 +170,28 @@ Cada módulo tem `domain`, `application/port/in`, `application/port/out`,
 | `GET /api/core/cursos?busca=&area=&nivel=` | Lista o catálogo com filtros (RF01) |
 | `POST /api/core/cursos`, `GET/PUT/DELETE /api/core/cursos/{id}` | Cadastro do catálogo |
 
+| `POST /api/core/colaboradores/{id}/avaliacoes` | Avalia e classifica a competência com ML (RF02) |
+| `GET /api/core/colaboradores/{id}/avaliacoes` | Histórico de avaliações do colaborador |
+
 Erros seguem o formato Problem Details (RFC 9457): 400 dados inválidos,
-401 login incorreto, 404 não encontrado, 409 duplicado.
+401 login incorreto, 404 não encontrado, 409 duplicado, 503 serviço de IA fora do ar.
+
+### API do ml-service (via gateway)
+
+| Método e rota | O que faz |
+|---|---|
+| `POST /api/ml/classify` | Classifica o nível de competência (RF02) |
+| `GET /api/ml/model` | Versão, algoritmo e métricas do modelo em uso |
+| `GET /api/ml/metrics/latency` | p50/p95/p99 das últimas classificações (RNF01) |
+
+### Teste de carga (RNF01)
+
+```powershell
+docker compose --profile load-test run --rm k6
+```
+
+Resultado medido com 300 usuários simultâneos: **p95 = 150 ms** (meta: 2 s),
+0% de falhas. Detalhes em [load-tests/README.md](load-tests/README.md).
 
 ## Microsserviços e gateway
 

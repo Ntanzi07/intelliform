@@ -1,6 +1,7 @@
 package br.com.intelliform.core.shared.adapter.in.web;
 
 import br.com.intelliform.core.auth.domain.CredenciaisInvalidasException;
+import br.com.intelliform.core.avaliacao.domain.ClassificadorIndisponivelException;
 import br.com.intelliform.core.shared.domain.ConflitoException;
 import br.com.intelliform.core.shared.domain.DadosInvalidosException;
 import br.com.intelliform.core.shared.domain.RecursoNaoEncontradoException;
@@ -34,6 +35,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(CredenciaisInvalidasException.class)
     public ProblemDetail credenciaisInvalidas(CredenciaisInvalidasException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
+    }
+
+    @ExceptionHandler(ClassificadorIndisponivelException.class)
+    public ProblemDetail classificadorIndisponivel(ClassificadorIndisponivelException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

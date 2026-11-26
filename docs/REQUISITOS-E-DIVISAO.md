@@ -38,7 +38,7 @@ porque todos os outros dependem deles.
 |---|---|---|---|
 | **Nathan** (tech lead) | Base: RF01 + RNF05, gateway, docker compose, README C4 | `gateway/`, `core-service/` (colaborador, curso, auth), `docker-compose.yml` | `main` |
 | **Nathan** | **RF04** agentes de IA com autorização + **RNF03** segurança e controle de acesso dos agentes | `agent-service/`, filtro JWT no `gateway/` | `feature/nathan-rf04-rnf03` |
-| **Marisol** | **RF02** classificação de competência com ML + **RNF01** desempenho (2 s / 300 usuários) | `ml-service/app/classification/`, `load-tests/` | `feature/marisol-rf02-rnf01` |
+| **Marisol** | **RF02** classificação de competência com ML + **RNF01** desempenho (2 s / 300 usuários) | `ml-service/app/classification/`, `core-service/.../avaliacao/`, tela Avaliações, `load-tests/` | `feature/marisol-rf02-rnf01` |
 | **Amanda** | **RF03** recomendação de cursos por RAG + **RNF04** evolução independente da IA | `rag-service/`, adaptador resiliente no `core-service/.../recommendation/` | `feature/amanda-rf03-rnf04` |
 | **Giulia** | **RF05** acompanhamento das solicitações de treinamento + **RNF02** aceitar solicitações com ML fora | `core-service/.../training/`, `ml-service/app/training/`, tela no `frontend/` | `feature/giulia-rf05-rnf02` |
 
@@ -77,4 +77,17 @@ de quem fez:
 4. **Amanda** — `rag-service/` e `core-service/.../recommendation/`.
 5. **Nathan** — `agent-service/` e segurança no gateway.
 
-O fluxo de branches e PR está em [FLUXO-GIT.md](FLUXO-GIT.md).
+### Versões das migrations (Flyway)
+
+Cada integrante usa um número fixo, para as migrations não colidirem:
+
+| Versão | Dono |
+|---|---|
+| V1–V3 | Base (Nathan) |
+| V4 | Marisol (avaliação) |
+| V5 | Giulia (treinamento) |
+| V6 | Amanda (recomendação) |
+| V7 | Nathan (agentes) |
+
+O roteiro de cada integrante, com a lista exata de pastas a copiar, está em
+`docs/apresentacao/<nome>.md`. O fluxo de branches e PR está em [FLUXO-GIT.md](FLUXO-GIT.md).

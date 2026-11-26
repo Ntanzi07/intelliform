@@ -74,3 +74,17 @@ input, select, textarea { font: inherit; font-weight: 400; padding: 8px 10px; bo
   .table tr { display: block; border-bottom: 1px solid #e4e7eb; padding: 8px 0; }
   .table .num, .table .actions { text-align: left; }
 }
+
+/* --- avaliação de competência (RF02) --- */
+.two-columns { display: grid; grid-template-columns: 3fr 2fr; gap: 24px; align-items: start; margin-bottom: 8px; }
+.result p { margin: 0 0 8px; }
+.result .nivel { font-size: 32px; font-weight: 700; margin-bottom: 12px; }
+.small { font-size: 13px; }
+.nivel-BASICO { color: #92400e; }
+.nivel-INTERMEDIARIO { color: #1d4ed8; }
+.nivel-AVANCADO { color: #166534; }
+.badge.nivel-BASICO { background: #fef3c7; }
+.badge.nivel-INTERMEDIARIO { background: #dbeafe; }
+.badge.nivel-AVANCADO { background: #dcfce7; }
+input[type="range"] { padding: 0; }
+@media (max-width: 720px) { .two-columns { grid-template-columns: 1fr; } }
