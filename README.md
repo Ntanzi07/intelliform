@@ -30,12 +30,18 @@ docker compose up --build
 | API Gateway | http://localhost:8080 |
 | Painel do RabbitMQ | http://localhost:15672 (intelliform / intelliform) |
 
-Login inicial de administrador: `admin@intelliform.com` / `admin12345`
-(definido em `ADMIN_EMAIL` / `ADMIN_PASSWORD`). Qualquer pessoa também pode criar
-uma conta de colaborador na tela de login.
+Usuários criados na primeira subida (um de cada papel, para demonstrar o RNF03):
+
+| Papel | E-mail | Senha | Acesso |
+|---|---|---|---|
+| ADMIN | admin@intelliform.com | admin12345 | Tudo, inclusive auditoria e retreino de modelos |
+| GESTOR | gestor@intelliform.com | gestor12345 | Colaboradores, avaliações, recomendações, treinamentos, agente |
+| COLABORADOR | colaborador@intelliform.com | colab12345 | Catálogo de cursos e agente (sem dados de outras pessoas) |
+
+Qualquer pessoa também pode criar uma conta de colaborador na tela de login.
 
 Na primeira subida, o contêiner `ollama-init` baixa os modelos de IA (cerca de
-1,3 GB). Enquanto isso, cadastro e consulta já funcionam; as funções de IA
+3,2 GB: `qwen2.5:1.5b` para o RAG, `qwen2.5:3b` para os agentes e `nomic-embed-text`). Enquanto isso, cadastro e consulta já funcionam; as funções de IA
 respondem assim que o download termina. Variáveis opcionais em
 [.env.example](.env.example).
 
@@ -107,8 +113,7 @@ C4Container
     Rel(mq, worker, "Entrega solicitação", "AMQP")
     Rel(worker, mq, "Publica status do treinamento", "AMQP")
     Rel(mq, core, "Entrega status", "AMQP")
-    Rel(agent, core, "Tools: consulta e ações aprovadas", "REST")
-    Rel(agent, rag, "Tool: recomendar cursos", "REST")
+    Rel(agent, core, "Tools: consulta, recomendação (via RAG) e ações aprovadas", "REST")
     Rel(agent, llm, "Chat com tool calling", "HTTP")
     Rel(rag, llm, "Embeddings e geração", "HTTP")
     Rel(core, pg, "Lê e grava", "JDBC")
@@ -171,7 +176,6 @@ Cada módulo tem `domain`, `application/port/in`, `application/port/out`,
 | `POST /api/core/colaboradores` | Cadastra (e-mail único, 409 se repetido) |
 | `GET /api/core/cursos?busca=&area=&nivel=` | Lista o catálogo com filtros (RF01) |
 | `POST /api/core/cursos`, `GET/PUT/DELETE /api/core/cursos/{id}` | Cadastro do catálogo |
-
 | `POST /api/core/colaboradores/{id}/avaliacoes` | Avalia e classifica a competência com ML (RF02) |
 | `GET /api/core/colaboradores/{id}/avaliacoes` | Histórico de avaliações do colaborador |
 | `POST /api/core/treinamentos` | Solicita treinamento de modelo; responde **202** na hora (RF05/RNF02) |
@@ -180,7 +184,17 @@ Cada módulo tem `domain`, `application/port/in`, `application/port/out`,
 | `GET /api/core/recomendacoes/ia` | Estado do circuit breaker da IA (CLOSED / OPEN / HALF_OPEN) |
 
 Erros seguem o formato Problem Details (RFC 9457): 400 dados inválidos,
-401 login incorreto, 404 não encontrado, 409 duplicado, 503 serviço de IA fora do ar.
+401 sem login, 403 sem permissão, 404 não encontrado, 409 duplicado, 503 serviço de IA fora do ar.
+
+### API do agent-service (via gateway)
+
+| Método e rota | O que faz |
+|---|---|
+| `POST /api/agents/agente/conversar` | Conversa com o agente (Spring AI + tools filtradas pelo papel) (RF04) |
+| `GET /api/agents/propostas?status=PENDENTE` | Ações sugeridas pelo agente aguardando aprovação |
+| `POST /api/agents/propostas/{id}/aprovar` / `rejeitar` | Autorização do usuário: aprovar executa a ação (RF04) |
+| `GET /api/agents/acompanhamentos` | Reuniões de acompanhamento agendadas |
+| `GET /api/agents/auditoria` | Todo uso de ferramenta pelo agente, permitido ou negado (RNF03, só ADMIN) |
 
 ### API do ml-service (via gateway)
 
@@ -204,8 +218,22 @@ Erros seguem o formato Problem Details (RFC 9457): 400 dados inválidos,
 docker compose --profile load-test run --rm k6
 ```
 
-Resultado medido com 300 usuários simultâneos: **p95 = 150 ms** (meta: 2 s),
-0% de falhas. Detalhes em [load-tests/README.md](load-tests/README.md).
+O script faz login no `setup()` (o gateway exige JWT). Resultado medido com 300
+usuários simultâneos e a segurança ativa: **p95 = 165 ms** (meta: 2 s), 0% de falhas
+em 21.144 requisições. Detalhes em [load-tests/README.md](load-tests/README.md).
+
+## Segurança (RNF03)
+
+- O **gateway** valida o JWT de toda requisição (401), confere o papel exigido pela rota (403)
+  e repassa o usuário aos serviços em cabeçalhos `X-Usuario-*`, apagando os que vierem de fora.
+- **Menor privilégio:** dados de colaboradores só para ADMIN/GESTOR; rota não listada é só ADMIN.
+- Só frontend, gateway e painel do RabbitMQ publicam porta; os serviços ficam na rede interna.
+- **Agentes:** o LLM só recebe as ferramentas do papel do usuário, cada ferramenta confere de
+  novo, toda tentativa vai para a auditoria, e-mails vão mascarados, IDs nunca vão ao modelo,
+  e qualquer escrita vira proposta que o usuário aprova.
+- LLM e embeddings rodam localmente (Ollama): dados pessoais não saem da infraestrutura.
+
+Detalhes em [docs/apresentacao/nathan.md](docs/apresentacao/nathan.md).
 
 ## Microsserviços e gateway
 
@@ -237,8 +265,9 @@ a mesma ideia em `domain/`, `application/` e `adapters/`.
 
 ## Limitações
 
-- Modelos LLM pequenos (1,5B) rodando em CPU: respostas dos agentes podem
-  levar alguns segundos e a qualidade é menor que a de modelos na nuvem.
+- LLMs pequenos (1,5B e 3B) em CPU: o agente leva de 3 a 25 s por resposta (a primeira
+  carrega o modelo) e às vezes escreve frases imprecisas. A segurança e as ações não dependem
+  do texto do modelo: ele só vê as ferramentas permitidas e não executa nada sem aprovação.
 - Um único PostgreSQL e um único RabbitMQ: pontos únicos de falha, aceitáveis
   para o tamanho atual.
 - O status do treinamento é eventualmente consistente: a tela consulta a cada 3 s.
@@ -246,8 +275,29 @@ a mesma ideia em `domain/`, `application/` e `adapters/`.
   a escolha dos cursos é feita pela busca + regras, não pelo LLM.
 - Modelos treinados ficam versionados no volume `ml-modelos-treinados`, mas promover
   uma versão nova para a API de classificação ainda é manual.
+- Dentro da rede do Docker os serviços confiam nos cabeçalhos do gateway (sem mTLS entre serviços).
+- O JWT usa segredo compartilhado (HS256) e não tem revogação antes de expirar (8 h).
 - Sem orquestração (Kubernetes) nem observabilidade centralizada.
 
 ## Considerações finais
 
-*(a preencher ao final do projeto)*
+O IntelliForm atende os cinco requisitos funcionais e os cinco não funcionais do estudo de
+caso com uma arquitetura de **microsserviços pragmática**: o negócio fica num serviço só,
+e os componentes de IA (ML, RAG, agentes) são serviços independentes, cada um com o seu ritmo.
+
+O que mais aprendemos:
+
+- **REST e fila resolvem problemas diferentes.** A classificação (milissegundos, usuário
+  esperando) é REST; o treinamento (demorado, precisa sobreviver a falhas) é RabbitMQ com outbox.
+- **IA falha, e o sistema precisa continuar.** Circuit breaker, regra básica de fallback,
+  justificativa por template e propostas com aprovação humana fazem a plataforma funcionar
+  mesmo quando o modelo está fora ou erra.
+- **Segurança não pode depender do LLM.** O que o agente pode fazer é decidido pelo código
+  (papel, ferramentas, auditoria), não pelo que o modelo escreve.
+- **Testar de verdade encontra problemas que o teste unitário não pega:** a publicação em dobro
+  no treinamento, o LLM confundindo citação com curso, o modelo inventando IDs e o
+  `scrollIntoView` que devolve Promise só apareceram rodando o sistema completo.
+
+Testes automatizados (rodam no `docker compose up --build`): 69 JUnit no core-service,
+24 no agent-service, 11 no gateway, 20 pytest no ml-service e 18 no rag-service, além do
+teste de carga k6.

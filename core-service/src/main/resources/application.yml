@@ -41,6 +41,11 @@ intelliform:
   admin:
     email: ${ADMIN_EMAIL:admin@intelliform.com}
     senha: ${ADMIN_PASSWORD:admin12345}
+  demo: # usuários de demonstração dos papéis (RNF03)
+    gestor-email: ${GESTOR_EMAIL:gestor@intelliform.com}
+    gestor-senha: ${GESTOR_PASSWORD:gestor12345}
+    colaborador-email: ${COLABORADOR_EMAIL:colaborador@intelliform.com}
+    colaborador-senha: ${COLABORADOR_PASSWORD:colab12345}
   treinamento:
     reenvio-intervalo-ms: 5000 # intervalo para reenviar solicitações que não chegaram à fila
   recomendacao:

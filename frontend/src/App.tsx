@@ -1,5 +1,6 @@
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { encerrarSessao, getUsuario } from "./api";
+import AgentePage from "./pages/AgentePage";
 import AvaliacoesPage from "./pages/AvaliacoesPage";
 import ColaboradoresPage from "./pages/ColaboradoresPage";
 import CursosPage from "./pages/CursosPage";
@@ -15,6 +16,8 @@ function Protegida({ children }: { children: React.ReactNode }) {
 export default function App() {
   useLocation(); // re-renderiza o cabeçalho a cada navegação (login/logout)
   const usuario = getUsuario();
+  // RNF03: a tela só mostra o que o papel pode usar (o gateway bloqueia de qualquer forma)
+  const gestao = usuario?.papel === "ADMIN" || usuario?.papel === "GESTOR";
   const navigate = useNavigate();
 
   function sair() {
@@ -29,11 +32,12 @@ export default function App() {
         {usuario && (
           <>
             <nav>
-              <NavLink to="/colaboradores">Colaboradores</NavLink>
+              {gestao && <NavLink to="/colaboradores">Colaboradores</NavLink>}
               <NavLink to="/cursos">Cursos</NavLink>
-              <NavLink to="/avaliacoes">Avaliações</NavLink>
-              <NavLink to="/recomendacoes">Recomendações</NavLink>
-              <NavLink to="/treinamentos">Treinamentos</NavLink>
+              {gestao && <NavLink to="/avaliacoes">Avaliações</NavLink>}
+              {gestao && <NavLink to="/recomendacoes">Recomendações</NavLink>}
+              {gestao && <NavLink to="/treinamentos">Treinamentos</NavLink>}
+              <NavLink to="/agente">Agente</NavLink>
               <NavLink to="/status">Status</NavLink>
             </nav>
             <div className="user">
@@ -55,8 +59,9 @@ export default function App() {
           <Route path="/avaliacoes" element={<Protegida><AvaliacoesPage /></Protegida>} />
           <Route path="/recomendacoes" element={<Protegida><RecomendacoesPage /></Protegida>} />
           <Route path="/treinamentos" element={<Protegida><TreinamentosPage /></Protegida>} />
+          <Route path="/agente" element={<Protegida><AgentePage /></Protegida>} />
           <Route path="/status" element={<Protegida><StatusPage /></Protegida>} />
-          <Route path="*" element={<Navigate to={usuario ? "/colaboradores" : "/login"} replace />} />
+          <Route path="*" element={<Navigate to={!usuario ? "/login" : gestao ? "/colaboradores" : "/agente"} replace />} />
         </Routes>
       </main>
     </div>

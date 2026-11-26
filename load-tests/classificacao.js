@@ -34,7 +34,19 @@ export const options = {
 
 const aleatorio = (min, max) => Math.round(min + Math.random() * (max - min));
 
-export default function () {
+// RNF03: o gateway exige JWT. Faz login uma vez e todos os usuários virtuais usam o token.
+export function setup() {
+  const login = http.post(`${BASE_URL}/api/core/auth/login`, JSON.stringify({
+    email: __ENV.ADMIN_EMAIL || "admin@intelliform.com",
+    senha: __ENV.ADMIN_PASSWORD || "admin12345",
+  }), { headers: { "Content-Type": "application/json" } });
+  if (login.status !== 200) {
+    throw new Error(`Login falhou (${login.status}): ${login.body}`);
+  }
+  return { token: login.json("token") };
+}
+
+export default function (dados) {
   const avaliacao = {
     area: AREAS[aleatorio(0, AREAS.length - 1)],
     anosExperiencia: aleatorio(0, 20),
@@ -45,7 +57,7 @@ export default function () {
   };
 
   const resposta = http.post(`${BASE_URL}/api/ml/classify`, JSON.stringify(avaliacao), {
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${dados.token}` },
     tags: { endpoint: "classify" },
   });
 

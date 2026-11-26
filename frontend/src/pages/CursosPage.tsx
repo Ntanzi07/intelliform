@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { api, Pagina } from "../api";
+import { api, getUsuario, Pagina } from "../api";
 import { Paginacao } from "./ColaboradoresPage";
 
 type Nivel = "BASICO" | "INTERMEDIARIO" | "AVANCADO";
@@ -17,6 +17,7 @@ export const NIVEIS: Record<Nivel, string> = { BASICO: "Básico", INTERMEDIARIO:
 const VAZIO: Dados = { titulo: "", descricao: "", area: "", nivel: "BASICO", cargaHoras: 8 };
 
 export default function CursosPage() {
+  const podeEditar = getUsuario()?.papel !== "COLABORADOR";
   const [busca, setBusca] = useState("");
   const [nivel, setNivel] = useState("");
   const [pagina, setPagina] = useState(0);
@@ -54,7 +55,7 @@ export default function CursosPage() {
           <h1>Cursos</h1>
           <p className="muted">{resultado ? `${resultado.total} no catálogo` : "Carregando..."}</p>
         </div>
-        <button className="primary" onClick={() => setEditando({ dados: VAZIO })}>Novo curso</button>
+        {podeEditar && <button className="primary" onClick={() => setEditando({ dados: VAZIO })}>Novo curso</button>}
       </div>
 
       {editando && (
@@ -91,8 +92,12 @@ export default function CursosPage() {
                 <td>{NIVEIS[c.nivel]}</td>
                 <td className="num">{c.cargaHoras} h</td>
                 <td className="actions">
-                  <button className="link" onClick={() => setEditando({ id: c.id, dados: { ...c } })}>Editar</button>
-                  <button className="link danger" onClick={() => remover(c)}>Remover</button>
+                  {podeEditar && (
+                    <>
+                      <button className="link" onClick={() => setEditando({ id: c.id, dados: { ...c } })}>Editar</button>
+                      <button className="link danger" onClick={() => remover(c)}>Remover</button>
+                    </>
+                  )}
                 </td>
               </tr>
             ))}

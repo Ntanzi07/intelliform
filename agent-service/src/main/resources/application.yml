@@ -4,16 +4,26 @@ server:
 spring:
   application:
     name: agent-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:agent_db}
+    username: ${DB_USER:intelliform}
+    password: ${DB_PASSWORD:intelliform}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  web:
+    locale: pt_BR
+    locale-resolver: fixed
   ai:
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       chat:
         options:
-          model: ${OLLAMA_CHAT_MODEL:qwen2.5:1.5b}
-          temperature: 0.2
-      embedding:
-        options:
-          model: ${OLLAMA_EMBED_MODEL:nomic-embed-text}
+          # Modelo de 3B: bem mais confiável em chamada de ferramentas que o de 1,5B (testado)
+          model: ${OLLAMA_AGENT_MODEL:qwen2.5:3b}
+          temperature: 0.0
+          num-ctx: 4096
 
 management:
   endpoints:
@@ -24,4 +34,3 @@ management:
 intelliform:
   services:
     core-url: ${CORE_SERVICE_URL:http://localhost:8081}
-    rag-url: ${RAG_SERVICE_URL:http://localhost:8001}

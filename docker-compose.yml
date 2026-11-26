@@ -20,6 +20,7 @@ x-ollama-env: &ollama-env
   OLLAMA_BASE_URL: http://ollama:11434
   OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-qwen2.5:1.5b}
   OLLAMA_EMBED_MODEL: ${OLLAMA_EMBED_MODEL:-nomic-embed-text}
+  OLLAMA_AGENT_MODEL: ${OLLAMA_AGENT_MODEL:-qwen2.5:3b}
 
 services:
   # ---------------------------------------------------------------- infraestrutura
@@ -174,6 +175,8 @@ services:
     profiles: ["load-test"]
     environment:
       BASE_URL: http://gateway:8080
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@intelliform.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin12345}
     volumes:
       - ./load-tests:/scripts:ro
     command: run /scripts/classificacao.js
