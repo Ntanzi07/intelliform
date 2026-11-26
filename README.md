@@ -30,6 +30,10 @@ docker compose up --build
 | API Gateway | http://localhost:8080 |
 | Painel do RabbitMQ | http://localhost:15672 (intelliform / intelliform) |
 
+Login inicial de administrador: `admin@intelliform.com` / `admin12345`
+(definido em `ADMIN_EMAIL` / `ADMIN_PASSWORD`). Qualquer pessoa também pode criar
+uma conta de colaborador na tela de login.
+
 Na primeira subida, o contêiner `ollama-init` baixa os modelos de IA (cerca de
 1,3 GB). Enquanto isso, cadastro e consulta já funcionam; as funções de IA
 respondem assim que o download termina. Variáveis opcionais em
@@ -153,6 +157,21 @@ Cada módulo tem `domain`, `application/port/in`, `application/port/out`,
 | `postgres` | PostgreSQL 16 + pgvector | Dados de cada serviço em bancos separados |
 | `rabbitmq` | RabbitMQ 4 | Filas duráveis de treinamento e status |
 | `ollama` | Ollama | LLM e embeddings locais, sem custo por chamada |
+
+### API do core-service (via gateway)
+
+| Método e rota | O que faz |
+|---|---|
+| `POST /api/core/auth/registrar` | Cria conta com papel COLABORADOR |
+| `POST /api/core/auth/login` | Devolve o token JWT (válido por 8 h) |
+| `GET /api/core/colaboradores?busca=&pagina=&tamanho=` | Lista e busca por nome ou e-mail (RF01) |
+| `GET/PUT/DELETE /api/core/colaboradores/{id}` | Consulta, atualiza, remove |
+| `POST /api/core/colaboradores` | Cadastra (e-mail único, 409 se repetido) |
+| `GET /api/core/cursos?busca=&area=&nivel=` | Lista o catálogo com filtros (RF01) |
+| `POST /api/core/cursos`, `GET/PUT/DELETE /api/core/cursos/{id}` | Cadastro do catálogo |
+
+Erros seguem o formato Problem Details (RFC 9457): 400 dados inválidos,
+401 login incorreto, 404 não encontrado, 409 duplicado.
 
 ## Microsserviços e gateway
 
