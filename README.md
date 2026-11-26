@@ -176,6 +176,8 @@ Cada módulo tem `domain`, `application/port/in`, `application/port/out`,
 | `GET /api/core/colaboradores/{id}/avaliacoes` | Histórico de avaliações do colaborador |
 | `POST /api/core/treinamentos` | Solicita treinamento de modelo; responde **202** na hora (RF05/RNF02) |
 | `GET /api/core/treinamentos`, `GET /api/core/treinamentos/{id}` | Andamento e linha do tempo do treinamento (RF05) |
+| `GET /api/core/colaboradores/{id}/recomendacoes` | Cursos recomendados por RAG, ou regra básica se a IA cair (RF03/RNF04) |
+| `GET /api/core/recomendacoes/ia` | Estado do circuit breaker da IA (CLOSED / OPEN / HALF_OPEN) |
 
 Erros seguem o formato Problem Details (RFC 9457): 400 dados inválidos,
 401 login incorreto, 404 não encontrado, 409 duplicado, 503 serviço de IA fora do ar.
@@ -187,6 +189,14 @@ Erros seguem o formato Problem Details (RFC 9457): 400 dados inválidos,
 | `POST /api/ml/classify` | Classifica o nível de competência (RF02) |
 | `GET /api/ml/model` | Versão, algoritmo e métricas do modelo em uso |
 | `GET /api/ml/metrics/latency` | p50/p95/p99 das últimas classificações (RNF01) |
+
+### API do rag-service (via gateway)
+
+| Método e rota | O que faz |
+|---|---|
+| `POST /api/rag/v1/recomendar` | Recomenda cursos do catálogo com RAG (contrato versionado) |
+| `GET /api/rag/v1/documentos` | Documentos indexados e estado da indexação |
+| `GET /api/rag/v1/buscar?q=` | Só a etapa de busca semântica (retrieval) |
 
 ### Teste de carga (RNF01)
 
@@ -232,6 +242,8 @@ a mesma ideia em `domain/`, `application/` e `adapters/`.
 - Um único PostgreSQL e um único RabbitMQ: pontos únicos de falha, aceitáveis
   para o tamanho atual.
 - O status do treinamento é eventualmente consistente: a tela consulta a cada 3 s.
+- O LLM local de 1,5B (CPU) leva ~10 s por recomendação e às vezes generaliza na justificativa;
+  a escolha dos cursos é feita pela busca + regras, não pelo LLM.
 - Modelos treinados ficam versionados no volume `ml-modelos-treinados`, mas promover
   uma versão nova para a API de classificação ainda é manual.
 - Sem orquestração (Kubernetes) nem observabilidade centralizada.
