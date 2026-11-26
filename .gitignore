@@ -1,0 +1,31 @@
+# Segredos locais (use .env.example como modelo)
+.env
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Java / Maven
+target/
+*.class
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+ml-service/models/*.joblib
+
+# Node / frontend
+node_modules/
+dist/
+
+# Template antigo do IntelliJ
+untitled/

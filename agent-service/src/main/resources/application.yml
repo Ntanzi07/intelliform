@@ -1,0 +1,27 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: agent-service
+  ai:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      chat:
+        options:
+          model: ${OLLAMA_CHAT_MODEL:qwen2.5:1.5b}
+          temperature: 0.2
+      embedding:
+        options:
+          model: ${OLLAMA_EMBED_MODEL:nomic-embed-text}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+intelliform:
+  services:
+    core-url: ${CORE_SERVICE_URL:http://localhost:8081}
+    rag-url: ${RAG_SERVICE_URL:http://localhost:8001}

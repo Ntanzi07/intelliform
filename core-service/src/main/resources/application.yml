@@ -1,0 +1,29 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: core-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:core_db}
+    username: ${DB_USER:intelliform}
+    password: ${DB_PASSWORD:intelliform}
+  jpa:
+    hibernate:
+      ddl-auto: validate # o schema é criado pelo Flyway (src/main/resources/db/migration)
+    open-in-view: false
+  flyway:
+    enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+intelliform:
+  jwt:
+    secret: ${JWT_SECRET:troque-este-segredo-por-um-valor-longo-e-aleatorio-123}
+  services:
+    ml-url: ${ML_SERVICE_URL:http://localhost:8000}
+    rag-url: ${RAG_SERVICE_URL:http://localhost:8001}

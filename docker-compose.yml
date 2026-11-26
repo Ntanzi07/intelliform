@@ -1,0 +1,153 @@
+name: intelliform
+
+# Sobe tudo com um único comando:  docker compose up --build
+# Ponto de entrada: frontend em http://localhost:3000  ->  gateway em http://localhost:8080
+# Os serviços internos NÃO publicam portas: só são acessíveis pelo gateway.
+
+x-postgres-env: &postgres-env
+  DB_HOST: postgres
+  DB_PORT: 5432
+  DB_USER: ${POSTGRES_USER:-intelliform}
+  DB_PASSWORD: ${POSTGRES_PASSWORD:-intelliform}
+
+x-rabbit-env: &rabbit-env
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: 5672
+  RABBITMQ_USER: ${RABBITMQ_USER:-intelliform}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-intelliform}
+
+x-ollama-env: &ollama-env
+  OLLAMA_BASE_URL: http://ollama:11434
+  OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-qwen2.5:1.5b}
+  OLLAMA_EMBED_MODEL: ${OLLAMA_EMBED_MODEL:-nomic-embed-text}
+
+services:
+  # ---------------------------------------------------------------- infraestrutura
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-intelliform}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-intelliform}
+      POSTGRES_DB: postgres
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-intelliform} -d core_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-intelliform}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-intelliform}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    ports:
+      - "15672:15672" # painel de administração
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama-data:/root/.ollama
+
+  # Baixa os modelos uma vez e termina. Os serviços de IA não esperam por ele:
+  # enquanto o modelo baixa, eles respondem 503 e o resto da plataforma funciona (RNF04).
+  ollama-init:
+    image: ollama/ollama:latest
+    depends_on:
+      - ollama
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      <<: *ollama-env
+    volumes:
+      - ./infra/ollama/pull-models.sh:/pull-models.sh:ro
+    entrypoint: ["/bin/sh", "/pull-models.sh"]
+    restart: on-failure
+
+  # ---------------------------------------------------------------- aplicações
+  gateway:
+    build: ./gateway
+    restart: on-failure
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-troque-este-segredo-por-um-valor-longo-e-aleatorio-123}
+      CORE_SERVICE_URL: http://core-service:8081
+      AGENT_SERVICE_URL: http://agent-service:8082
+      ML_SERVICE_URL: http://ml-service:8000
+      RAG_SERVICE_URL: http://rag-service:8001
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      - core-service
+      - agent-service
+      - ml-service
+      - rag-service
+
+  core-service:
+    build: ./core-service
+    restart: on-failure
+    environment:
+      <<: [*postgres-env, *rabbit-env]
+      DB_NAME: core_db
+      JWT_SECRET: ${JWT_SECRET:-troque-este-segredo-por-um-valor-longo-e-aleatorio-123}
+      ML_SERVICE_URL: http://ml-service:8000
+      RAG_SERVICE_URL: http://rag-service:8001
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  agent-service:
+    build: ./agent-service
+    restart: on-failure
+    environment:
+      <<: [*postgres-env, *ollama-env]
+      DB_NAME: agent_db
+      CORE_SERVICE_URL: http://core-service:8081
+      RAG_SERVICE_URL: http://rag-service:8001
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+
+  ml-service:
+    build: ./ml-service
+    restart: on-failure
+    environment:
+      <<: *rabbit-env
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  rag-service:
+    build: ./rag-service
+    restart: on-failure
+    environment:
+      <<: [*postgres-env, *ollama-env]
+      DB_NAME: rag_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    depends_on:
+      - gateway
+
+volumes:
+  postgres-data:
+  rabbitmq-data:
+  ollama-data:

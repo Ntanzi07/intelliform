@@ -1,0 +1,55 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowed-origin-patterns: "http://localhost:*"
+                allowed-methods: "*"
+                allowed-headers: "*"
+          # Cada rota tira o prefixo /api/<servico> e repassa o resto ao serviço interno.
+          routes:
+            - id: core-service
+              uri: ${CORE_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/core/**
+              filters:
+                - StripPrefix=2
+            - id: agent-service
+              uri: ${AGENT_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/agents/**
+              filters:
+                - StripPrefix=2
+            - id: ml-service
+              uri: ${ML_SERVICE_URL:http://localhost:8000}
+              predicates:
+                - Path=/api/ml/**
+              filters:
+                - StripPrefix=2
+            - id: rag-service
+              uri: ${RAG_SERVICE_URL:http://localhost:8001}
+              predicates:
+                - Path=/api/rag/**
+              filters:
+                - StripPrefix=2
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    gateway:
+      access: read-only
+
+intelliform:
+  jwt:
+    secret: ${JWT_SECRET:troque-este-segredo-por-um-valor-longo-e-aleatorio-123}
