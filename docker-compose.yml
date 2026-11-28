@@ -126,6 +126,7 @@ services:
     restart: on-failure
     environment:
       <<: *rabbit-env
+      ML_WORKERS: ${ML_WORKERS:-4} # processos uvicorn: sustentam 300 usuários simultâneos (RNF01)
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -146,6 +147,19 @@ services:
     build: ./frontend
     ports:
       - "${FRONTEND_PORT:-3000}:80"
+    depends_on:
+      - gateway
+
+  # Teste de carga do RNF01. Não sobe no "docker compose up"; rode com:
+  #   docker compose --profile load-test run --rm k6
+  k6:
+    image: grafana/k6:latest
+    profiles: ["load-test"]
+    environment:
+      BASE_URL: http://gateway:8080
+    volumes:
+      - ./load-tests:/scripts:ro
+    command: run /scripts/classificacao.js
     depends_on:
       - gateway
 

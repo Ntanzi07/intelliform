@@ -1,5 +1,6 @@
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { encerrarSessao, getUsuario } from "./api";
+import AvaliacoesPage from "./pages/AvaliacoesPage";
 import ColaboradoresPage from "./pages/ColaboradoresPage";
 import CursosPage from "./pages/CursosPage";
 import LoginPage from "./pages/LoginPage";
@@ -28,6 +29,7 @@ export default function App() {
             <nav>
               <NavLink to="/colaboradores">Colaboradores</NavLink>
               <NavLink to="/cursos">Cursos</NavLink>
+              <NavLink to="/avaliacoes">Avaliações</NavLink>
               <NavLink to="/status">Status</NavLink>
             </nav>
             <div className="user">
@@ -46,6 +48,7 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/colaboradores" element={<Protegida><ColaboradoresPage /></Protegida>} />
           <Route path="/cursos" element={<Protegida><CursosPage /></Protegida>} />
+          <Route path="/avaliacoes" element={<Protegida><AvaliacoesPage /></Protegida>} />
           <Route path="/status" element={<Protegida><StatusPage /></Protegida>} />
           <Route path="*" element={<Navigate to={usuario ? "/colaboradores" : "/login"} replace />} />
         </Routes>
