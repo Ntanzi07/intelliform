@@ -40,7 +40,7 @@ porque todos os outros dependem deles.
 | **Nathan** | **RF04** agentes de IA com autorização + **RNF03** segurança e controle de acesso dos agentes | `agent-service/`, filtro JWT no `gateway/` | `feature/nathan-rf04-rnf03` |
 | **Marisol** | **RF02** classificação de competência com ML + **RNF01** desempenho (2 s / 300 usuários) | `ml-service/app/classification/`, `core-service/.../avaliacao/`, tela Avaliações, `load-tests/` | `feature/marisol-rf02-rnf01` |
 | **Amanda** | **RF03** recomendação de cursos por RAG + **RNF04** evolução independente da IA | `rag-service/`, adaptador resiliente no `core-service/.../recommendation/` | `feature/amanda-rf03-rnf04` |
-| **Giulia** | **RF05** acompanhamento das solicitações de treinamento + **RNF02** aceitar solicitações com ML fora | `core-service/.../training/`, `ml-service/app/training/`, tela no `frontend/` | `feature/giulia-rf05-rnf02` |
+| **Giulia** | **RF05** acompanhamento das solicitações de treinamento + **RNF02** aceitar solicitações com ML fora | `core-service/.../treinamento/`, `ml-service/app/training/` (contêiner `ml-worker`), tela Treinamentos | `feature/giulia-rf05-rnf02` |
 
 ### Como cada par se encaixa
 

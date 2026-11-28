@@ -87,7 +87,8 @@ C4Container
         Container(gw, "API Gateway", "Spring Cloud Gateway", "Ponto único de entrada, valida JWT e roteia")
         Container(core, "core-service", "Spring Boot, hexagonal", "Colaboradores, cursos, solicitações de treinamento, recomendações")
         Container(agent, "agent-service", "Spring Boot + Spring AI", "Agentes com tools e aprovação do usuário")
-        Container(ml, "ml-service", "FastAPI + scikit-learn", "Classifica competência e treina modelos")
+        Container(ml, "ml-service", "FastAPI + scikit-learn", "Classifica competência em tempo real")
+        Container(worker, "ml-worker", "Python + pika", "Consome a fila e treina modelos em segundo plano")
         Container(rag, "rag-service", "FastAPI", "Indexa documentos e recomenda cursos")
         ContainerQueue(mq, "RabbitMQ", "AMQP", "Filas de treinamento e eventos de status")
         ContainerDb(pg, "PostgreSQL + pgvector", "core_db, agent_db, rag_db", "Um banco lógico por serviço")
@@ -103,8 +104,8 @@ C4Container
     Rel(core, ml, "Classifica competência", "REST síncrono")
     Rel(core, rag, "Pede recomendação", "REST + circuit breaker")
     Rel(core, mq, "Publica solicitação de treinamento", "AMQP")
-    Rel(mq, ml, "Entrega solicitação", "AMQP")
-    Rel(ml, mq, "Publica status do treinamento", "AMQP")
+    Rel(mq, worker, "Entrega solicitação", "AMQP")
+    Rel(worker, mq, "Publica status do treinamento", "AMQP")
     Rel(mq, core, "Entrega status", "AMQP")
     Rel(agent, core, "Tools: consulta e ações aprovadas", "REST")
     Rel(agent, rag, "Tool: recomendar cursos", "REST")
@@ -152,7 +153,8 @@ Cada módulo tem `domain`, `application/port/in`, `application/port/out`,
 | `gateway` | Spring Cloud Gateway | Entrada única, roteamento, validação de JWT, CORS |
 | `core-service` | Spring Boot, JPA, Flyway, AMQP | Negócio: colaboradores, cursos, treinamentos, recomendações |
 | `agent-service` | Spring Boot, Spring AI, Ollama | Agentes de orientação com tools e aprovação |
-| `ml-service` | FastAPI, scikit-learn, pika | Classificação de competência e treinamento de modelos |
+| `ml-service` | FastAPI, scikit-learn | Classificação de competência em tempo real |
+| `ml-worker` | Python, pika, scikit-learn | Consome a fila e treina modelos em segundo plano |
 | `rag-service` | FastAPI, pgvector, Ollama | Indexação de documentos e recomendação por RAG |
 | `postgres` | PostgreSQL 16 + pgvector | Dados de cada serviço em bancos separados |
 | `rabbitmq` | RabbitMQ 4 | Filas duráveis de treinamento e status |
@@ -172,6 +174,8 @@ Cada módulo tem `domain`, `application/port/in`, `application/port/out`,
 
 | `POST /api/core/colaboradores/{id}/avaliacoes` | Avalia e classifica a competência com ML (RF02) |
 | `GET /api/core/colaboradores/{id}/avaliacoes` | Histórico de avaliações do colaborador |
+| `POST /api/core/treinamentos` | Solicita treinamento de modelo; responde **202** na hora (RF05/RNF02) |
+| `GET /api/core/treinamentos`, `GET /api/core/treinamentos/{id}` | Andamento e linha do tempo do treinamento (RF05) |
 
 Erros seguem o formato Problem Details (RFC 9457): 400 dados inválidos,
 401 login incorreto, 404 não encontrado, 409 duplicado, 503 serviço de IA fora do ar.
@@ -227,7 +231,9 @@ a mesma ideia em `domain/`, `application/` e `adapters/`.
   levar alguns segundos e a qualidade é menor que a de modelos na nuvem.
 - Um único PostgreSQL e um único RabbitMQ: pontos únicos de falha, aceitáveis
   para o tamanho atual.
-- O status do treinamento é eventualmente consistente.
+- O status do treinamento é eventualmente consistente: a tela consulta a cada 3 s.
+- Modelos treinados ficam versionados no volume `ml-modelos-treinados`, mas promover
+  uma versão nova para a API de classificação ainda é manual.
 - Sem orquestração (Kubernetes) nem observabilidade centralizada.
 
 ## Considerações finais
