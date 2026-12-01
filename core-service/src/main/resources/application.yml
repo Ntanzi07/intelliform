@@ -43,6 +43,9 @@ intelliform:
     senha: ${ADMIN_PASSWORD:admin12345}
   treinamento:
     reenvio-intervalo-ms: 5000 # intervalo para reenviar solicitações que não chegaram à fila
+  recomendacao:
+    timeout-ia: 45s          # LLM em CPU leva alguns segundos para escrever as justificativas
+    circuito-aberto-por: 30s # depois de falhas seguidas, para de chamar a IA por 30 s (fallback imediato)
   services:
     ml-url: ${ML_SERVICE_URL:http://localhost:8000}
     rag-url: ${RAG_SERVICE_URL:http://localhost:8001}
