@@ -4,6 +4,7 @@ import AvaliacoesPage from "./pages/AvaliacoesPage";
 import ColaboradoresPage from "./pages/ColaboradoresPage";
 import CursosPage from "./pages/CursosPage";
 import LoginPage from "./pages/LoginPage";
+import RecomendacoesPage from "./pages/RecomendacoesPage";
 import StatusPage from "./pages/StatusPage";
 import TreinamentosPage from "./pages/TreinamentosPage";
 
@@ -31,6 +32,7 @@ export default function App() {
               <NavLink to="/colaboradores">Colaboradores</NavLink>
               <NavLink to="/cursos">Cursos</NavLink>
               <NavLink to="/avaliacoes">Avaliações</NavLink>
+              <NavLink to="/recomendacoes">Recomendações</NavLink>
               <NavLink to="/treinamentos">Treinamentos</NavLink>
               <NavLink to="/status">Status</NavLink>
             </nav>
@@ -51,6 +53,7 @@ export default function App() {
           <Route path="/colaboradores" element={<Protegida><ColaboradoresPage /></Protegida>} />
           <Route path="/cursos" element={<Protegida><CursosPage /></Protegida>} />
           <Route path="/avaliacoes" element={<Protegida><AvaliacoesPage /></Protegida>} />
+          <Route path="/recomendacoes" element={<Protegida><RecomendacoesPage /></Protegida>} />
           <Route path="/treinamentos" element={<Protegida><TreinamentosPage /></Protegida>} />
           <Route path="/status" element={<Protegida><StatusPage /></Protegida>} />
           <Route path="*" element={<Navigate to={usuario ? "/colaboradores" : "/login"} replace />} />
