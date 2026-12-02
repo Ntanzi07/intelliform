@@ -183,6 +183,13 @@ Cada módulo tem `domain`, `application/port/in`, `application/port/out`,
 | `GET /api/core/colaboradores/{id}/recomendacoes` | Cursos recomendados por RAG, ou regra básica se a IA cair (RF03/RNF04) |
 | `GET /api/core/recomendacoes/ia` | Estado do circuit breaker da IA (CLOSED / OPEN / HALF_OPEN) |
 
+| `POST /api/core/colaboradores/{id}/avaliacoes` | Avalia e classifica a competência com ML (RF02) |
+| `GET /api/core/colaboradores/{id}/avaliacoes` | Histórico de avaliações do colaborador |
+| `POST /api/core/treinamentos` | Solicita treinamento de modelo; responde **202** na hora (RF05/RNF02) |
+| `GET /api/core/treinamentos`, `GET /api/core/treinamentos/{id}` | Andamento e linha do tempo do treinamento (RF05) |
+| `GET /api/core/colaboradores/{id}/recomendacoes` | Cursos recomendados por RAG, ou regra básica se a IA cair (RF03/RNF04) |
+| `GET /api/core/recomendacoes/ia` | Estado do circuit breaker da IA (CLOSED / OPEN / HALF_OPEN) |
+
 Erros seguem o formato Problem Details (RFC 9457): 400 dados inválidos,
 401 sem login, 403 sem permissão, 404 não encontrado, 409 duplicado, 503 serviço de IA fora do ar.
 
