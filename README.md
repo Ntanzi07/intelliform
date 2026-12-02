@@ -183,13 +183,6 @@ Cada módulo tem `domain`, `application/port/in`, `application/port/out`,
 | `GET /api/core/colaboradores/{id}/recomendacoes` | Cursos recomendados por RAG, ou regra básica se a IA cair (RF03/RNF04) |
 | `GET /api/core/recomendacoes/ia` | Estado do circuit breaker da IA (CLOSED / OPEN / HALF_OPEN) |
 
-| `POST /api/core/colaboradores/{id}/avaliacoes` | Avalia e classifica a competência com ML (RF02) |
-| `GET /api/core/colaboradores/{id}/avaliacoes` | Histórico de avaliações do colaborador |
-| `POST /api/core/treinamentos` | Solicita treinamento de modelo; responde **202** na hora (RF05/RNF02) |
-| `GET /api/core/treinamentos`, `GET /api/core/treinamentos/{id}` | Andamento e linha do tempo do treinamento (RF05) |
-| `GET /api/core/colaboradores/{id}/recomendacoes` | Cursos recomendados por RAG, ou regra básica se a IA cair (RF03/RNF04) |
-| `GET /api/core/recomendacoes/ia` | Estado do circuit breaker da IA (CLOSED / OPEN / HALF_OPEN) |
-
 Erros seguem o formato Problem Details (RFC 9457): 400 dados inválidos,
 401 sem login, 403 sem permissão, 404 não encontrado, 409 duplicado, 503 serviço de IA fora do ar.
 
@@ -269,6 +262,19 @@ a mesma ideia em `domain/`, `application/` e `adapters/`.
 | agent → core / rag (tools) | REST | O agente precisa do resultado para continuar o raciocínio |
 | core → ml (solicitar treinamento) | RabbitMQ | Treinar demora; a fila durável guarda o pedido se o ML estiver fora (RNF02) |
 | ml → core (status do treinamento) | RabbitMQ | Atualizações chegam conforme o treino avança, sem o core ficar consultando (RF05) |
+
+## Requisitos arquiteturalmente significativos (ASRs)
+
+| ASR | Decisão que ele forçou na arquitetura |
+|---|---|
+| **RNF02** — aceitar treinamentos com o ML fora do ar | Integração **assíncrona**: o core grava a solicitação antes de publicar (outbox), a fila RabbitMQ é durável e o `ml-worker` só confirma (ack) depois de treinar. Sem esse requisito, uma chamada REST bastaria. |
+| **RNF04** — IA evolui sem comprometer cadastro e consulta | **Organização**: IA em serviços próprios, com banco próprio e contrato versionado (`/v1`); no core, ports de saída + **circuit breaker** e regra básica de fallback. Foi o principal motivo para não ficar num monolito. |
+| **RNF03** — proteger dados e controlar o acesso dos agentes | **Segurança**: gateway como única entrada com JWT e papéis por rota; agentes com ferramentas filtradas pelo papel, auditoria, dados mascarados e aprovação humana; LLM local para dados pessoais não saírem da empresa. |
+
+Também pesaram o **RNF01** (modelo carregado em memória e REST síncrono para a classificação)
+e o **RNF05** (um PostgreSQL com bancos lógicos, um RabbitMQ, LLM local sem custo por chamada
+e tudo num `docker compose`). A decisão principal está no
+[ADR-001](docs/adr/ADR-001-microsservicos-pragmaticos.md).
 
 ## Limitações
 
