@@ -87,7 +87,7 @@ Cada integrante usa um número fixo, para as migrations não colidirem:
 | V4 | Marisol (avaliação) |
 | V5 | Giulia (treinamento) |
 | V6 | Amanda (recomendação) |
-| V7 | Nathan (agentes) |
+| — | Nathan (agentes): o agent-service tem banco próprio (`agent_db`) e começa no V1 dele |
 
 O roteiro de cada integrante, com a lista exata de pastas a copiar, está em
 `docs/apresentacao/<nome>.md`. O fluxo de branches e PR está em [FLUXO-GIT.md](FLUXO-GIT.md).

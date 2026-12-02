@@ -10,7 +10,12 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
-/** Garante um administrador na primeira subida (credenciais em ADMIN_EMAIL / ADMIN_PASSWORD). */
+import java.util.List;
+
+/**
+ * Cria os usuários iniciais na primeira subida: um de cada papel, para demonstrar o controle de
+ * acesso (RNF03). Credenciais configuráveis por variável de ambiente.
+ */
 @Component
 class AdminInicial implements ApplicationRunner {
 
@@ -18,23 +23,33 @@ class AdminInicial implements ApplicationRunner {
 
     private final AutenticacaoService autenticacao;
     private final UsuarioRepository usuarios;
-    private final String email;
-    private final String senha;
+    private final List<Inicial> iniciais;
 
     AdminInicial(AutenticacaoService autenticacao, UsuarioRepository usuarios,
-                 @Value("${intelliform.admin.email}") String email,
-                 @Value("${intelliform.admin.senha}") String senha) {
+                 @Value("${intelliform.admin.email}") String adminEmail,
+                 @Value("${intelliform.admin.senha}") String adminSenha,
+                 @Value("${intelliform.demo.gestor-email}") String gestorEmail,
+                 @Value("${intelliform.demo.gestor-senha}") String gestorSenha,
+                 @Value("${intelliform.demo.colaborador-email}") String colaboradorEmail,
+                 @Value("${intelliform.demo.colaborador-senha}") String colaboradorSenha) {
         this.autenticacao = autenticacao;
         this.usuarios = usuarios;
-        this.email = email;
-        this.senha = senha;
+        this.iniciais = List.of(
+                new Inicial("Administrador", adminEmail, adminSenha, Papel.ADMIN),
+                new Inicial("Gestora de RH", gestorEmail, gestorSenha, Papel.GESTOR),
+                new Inicial("Colaborador Demo", colaboradorEmail, colaboradorSenha, Papel.COLABORADOR));
     }
 
     @Override
     public void run(ApplicationArguments args) {
-        if (!usuarios.existePorEmail(email.toLowerCase())) {
-            autenticacao.criar("Administrador", email, senha, Papel.ADMIN);
-            log.info("Administrador inicial criado: {}", email);
+        for (Inicial u : iniciais) {
+            if (!usuarios.existePorEmail(u.email().toLowerCase())) {
+                autenticacao.criar(u.nome(), u.email(), u.senha(), u.papel());
+                log.info("Usuário inicial criado: {} ({})", u.email(), u.papel());
+            }
         }
+    }
+
+    private record Inicial(String nome, String email, String senha, Papel papel) {
     }
 }

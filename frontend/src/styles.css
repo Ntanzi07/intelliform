@@ -128,3 +128,24 @@ input[type="range"] { padding: 0; }
 .badge.circuito-CLOSED { background: #dcfce7; color: #166534; }
 .badge.circuito-OPEN { background: #fee2e2; color: #991b1b; }
 .badge.circuito-HALF_OPEN { background: #fef3c7; color: #92400e; }
+
+/* --- agente de orientação (RF04 / RNF03) --- */
+.chat { display: flex; flex-direction: column; gap: 12px; margin: 0; }
+.chat-mensagens { display: flex; flex-direction: column; gap: 12px; min-height: 320px; max-height: 60vh; overflow-y: auto; }
+.chat-vazio { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.sugestao { text-align: left; background: #f5f7fa; }
+.balao { max-width: 85%; padding: 10px 14px; border-radius: 10px; }
+.balao p { margin: 0; white-space: pre-wrap; }
+.balao.usuario { align-self: flex-end; background: #1d4ed8; color: #fff; }
+.balao.agente { align-self: flex-start; background: #f1f5f9; }
+.ferramentas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #e0e7ff; color: #3730a3; }
+.chip.negada { background: #fee2e2; color: #991b1b; }
+.proposta { margin-top: 10px; padding: 10px; border-radius: 8px; border: 1px solid #fcd34d; background: #fffbeb; }
+.proposta p { margin: 0 0 8px; }
+.proposta.status-EXECUTADA { border-color: #86efac; background: #f0fdf4; }
+.proposta.status-REJEITADA, .proposta.status-FALHOU { border-color: #e4e7eb; background: #f9fafb; }
+.chat-entrada { display: flex; gap: 8px; }
+.chat-entrada input { flex: 1; }
+aside .panel { margin-bottom: 16px; }
+.lista-simples { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }

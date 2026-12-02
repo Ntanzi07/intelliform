@@ -26,7 +26,7 @@ export default function LoginPage() {
       }
       const sessao = await api<LoginResponse>("/core/auth/login", { method: "POST", body: { email, senha } });
       salvarSessao(sessao.token, sessao.usuario);
-      navigate("/colaboradores", { replace: true });
+      navigate(sessao.usuario.papel === "COLABORADOR" ? "/agente" : "/colaboradores", { replace: true });
     } catch (err) {
       setErro((err as Error).message);
     } finally {
